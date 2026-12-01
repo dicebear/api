@@ -15,6 +15,8 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.15.0] - 2026-12-01
+
 Six new styles under `/11.x/`: Bears, Gaze 3D, Jonna, Jonna Kids, Shape Face and
 Skyline. All other avatars under `/11.x/` and all avatars under `/10.x/` stay the
 same.
@@ -333,7 +335,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.15.0-rc.1...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.15.0...HEAD
+[4.15.0]: https://github.com/dicebear/api/compare/v4.15.0-rc.1...v4.15.0
 [4.15.0-rc.1]: https://github.com/dicebear/api/compare/v4.14.0...v4.15.0-rc.1
 [4.14.0]: https://github.com/dicebear/api/compare/v4.14.0-rc.6...v4.14.0
 [4.14.0-rc.6]: https://github.com/dicebear/api/compare/v4.14.0-rc.5...v4.14.0-rc.6
