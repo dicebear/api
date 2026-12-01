@@ -15,6 +15,16 @@ DiceBear library.
 
 ## [Unreleased]
 
+Six new styles under `/11.x/`: Bears, Gaze 3D, Jonna, Jonna Kids, Shape Face and
+Skyline. All other avatars under `/11.x/` and all avatars under `/10.x/` stay the
+same.
+
+### Changed
+
+- Updated to the released packages: `@dicebear/core` and `@dicebear/converter`
+  11.1.0, and `@dicebear/styles` 11.1.0 for `/11.x/`. The avatars are the same as
+  in 4.15.0-rc.1.
+
 ## [4.15.0-rc.1] - 2026-12-01
 
 ### Added
