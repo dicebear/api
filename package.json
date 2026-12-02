@@ -16,11 +16,11 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@dicebear/converter": "^11.1.0",
-    "@dicebear/core": "^11.1.0",
-    "@dicebear/schema": "^3.1.0",
+    "@dicebear/converter": "^11.2.0",
+    "@dicebear/core": "^11.2.0",
+    "@dicebear/schema": "^3.2.0",
     "@dicebear/styles-10": "npm:@dicebear/styles@^10.6.0",
-    "@dicebear/styles-11": "npm:@dicebear/styles@^11.1.0",
+    "@dicebear/styles-11": "npm:@dicebear/styles@^11.2.0",
     "@fastify/cors": "^11.3.1",
     "fast-xml-parser": "^5.11.2",
     "fastify": "^5.12.7",

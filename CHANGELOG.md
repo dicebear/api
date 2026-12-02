@@ -15,6 +15,17 @@ DiceBear library.
 
 ## [Unreleased]
 
+Under `/11.x/`, Jonna and Jonna Kids get the fixes of styles 11.2.0: hearing
+aids behind the ear, earrings in the lobe, a new headscarf that hides the beard,
+and a shade under brims. About 39 % of the Jonna avatars and 28 % of the Jonna
+Kids avatars change. All other avatars under `/11.x/` and all avatars under
+`/10.x/` stay the same.
+
+### Changed
+
+- Updated to `@dicebear/core` and `@dicebear/converter` 11.2.0,
+  `@dicebear/schema` 3.2.0 and `@dicebear/styles` 11.2.0 for `/11.x/`.
+
 ## [4.15.0] - 2026-12-01
 
 Six new styles under `/11.x/`: Bears, Gaze 3D, Jonna, Jonna Kids, Shape Face and
