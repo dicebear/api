@@ -15,6 +15,8 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.16.0] - 2026-12-02
+
 Under `/11.x/`, Jonna and Jonna Kids get the fixes of styles 11.2.0: hearing
 aids behind the ear, earrings in the lobe, a new headscarf that hides the beard,
 and a shade under brims. About 39 % of the Jonna avatars and 28 % of the Jonna
@@ -346,7 +348,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.15.0...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.16.0...HEAD
+[4.16.0]: https://github.com/dicebear/api/compare/v4.15.0...v4.16.0
 [4.15.0]: https://github.com/dicebear/api/compare/v4.15.0-rc.1...v4.15.0
 [4.15.0-rc.1]: https://github.com/dicebear/api/compare/v4.14.0...v4.15.0-rc.1
 [4.14.0]: https://github.com/dicebear/api/compare/v4.14.0-rc.6...v4.14.0
