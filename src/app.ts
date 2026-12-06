@@ -9,6 +9,7 @@ import {
 import { getQueryLimits } from './utils/schema.js';
 import { collectionRoutes } from './routes/collection.js';
 import { mcpRoutes } from './routes/mcp.js';
+import { faviconRoutes } from './routes/favicon.js';
 import { loadDefinitions } from './utils/definitions.js';
 import { Font } from './types.js';
 import { FontLookup } from './utils/fonts.js';
@@ -112,6 +113,7 @@ export const app = async () => {
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
+  await app.register(faviconRoutes);
 
   for (const [version, styles] of versionMap) {
     await app.register(collectionRoutes, {

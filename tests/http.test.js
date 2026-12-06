@@ -734,3 +734,29 @@ describe('Seed with many commas', () => {
     assert.equal(res.statusCode, 200);
   });
 });
+
+describe('Favicon', () => {
+  test('serves the DiceBear icon as SVG', async () => {
+    const res = await server.inject({ method: 'GET', path: '/favicon.svg' });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['content-type'], 'image/svg+xml');
+    assert.match(res.headers['cache-control'], /max-age=86400/);
+    assert.ok(res.body.startsWith('<svg'));
+  });
+
+  test('serves the DiceBear icon as ICO', async () => {
+    const res = await server.inject({ method: 'GET', path: '/favicon.ico' });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['content-type'], 'image/x-icon');
+    // ICO files start with a reserved zero word and type 1.
+    assert.deepEqual([...res.rawPayload.subarray(0, 4)], [0, 0, 1, 0]);
+  });
+
+  test('answers HEAD', async () => {
+    const res = await server.inject({ method: 'HEAD', path: '/favicon.ico' });
+
+    assert.equal(res.statusCode, 200);
+  });
+});
