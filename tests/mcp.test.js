@@ -103,6 +103,24 @@ describe('MCP endpoint', () => {
     }
   });
 
+  test('describes when to use each tool instead of the next one', async () => {
+    const { message } = await rpc('tools/list', {});
+    const describe = Object.fromEntries(
+      message.result.tools.map((tool) => [tool.name, tool.description]),
+    );
+
+    assert.match(describe.list_styles, /get_style_options/);
+    assert.match(describe.get_style_options, /build_avatar_url/);
+    assert.match(describe.get_style_options, /list_styles/);
+    assert.match(describe.build_avatar_url, /render_avatar/);
+    assert.match(describe.render_avatar, /build_avatar_url/);
+
+    // Directories render descriptions as HTML and drop tags like <img>.
+    for (const [name, text] of Object.entries(describe)) {
+      assert.doesNotMatch(text, /[<>]/, name);
+    }
+  });
+
   test('answers a body that is no JSON with a JSON-RPC parse error', async () => {
     const res = await server.inject({
       method: 'POST',
