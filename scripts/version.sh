@@ -7,8 +7,10 @@ set -euo pipefail
 # Unlike the dicebear/schema and dicebear/styles repos, this package is private
 # and never published to a registry — its version lives only in the Git tag (the
 # docker.yml workflow builds and pushes the image on a v* tag), so there is no
-# manifest version field to bump. This script keeps the changelog and the tag in
-# lockstep; otherwise it mirrors scripts/version.sh in those repos.
+# package manifest version field to bump. Only server.json, the MCP Registry
+# entry, carries the version of each stable release. This script keeps the
+# changelog, server.json and the tag in lockstep; otherwise it mirrors
+# scripts/version.sh in those repos.
 #
 #   scripts/version.sh 4.5.3
 
@@ -87,7 +89,31 @@ promote_changelog() {
   echo "CHANGELOG.md: Unreleased → $version ($date)"
 }
 
+# The MCP Registry lists the server under the API's version. A release
+# candidate stays out of it, so the registry never shows one as the latest.
+bump_server_json() {
+  local file="$ROOT/server.json"
+  [ -f "$file" ] || return 0
+
+  if [[ "$version" == *-* ]]; then
+    echo "server.json: $version is a prerelease (skipped)"
+    return 0
+  fi
+
+  sed -E "s/^(  \"version\": \")[^\"]*(\",)$/\1$version\2/" "$file" > "$file.tmp"
+
+  if ! grep -Fq "\"version\": \"$version\"," "$file.tmp"; then
+    rm -f "$file.tmp"
+    echo "server.json: no top-level version field found" >&2
+    exit 1
+  fi
+
+  mv "$file.tmp" "$file"
+  echo "server.json: version → $version"
+}
+
 promote_changelog
+bump_server_json
 
 echo
 echo "Creating commit and tag $tag..."

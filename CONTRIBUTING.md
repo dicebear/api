@@ -154,13 +154,26 @@ git push && git push --tags
 `scripts/version.sh` promotes the changelog's `[Unreleased]` section to a
 dated `## [<version>]` heading, refreshes the compare links, then creates
 the commit and the `v<version>` tag. Unlike the `schema` and `styles`
-repos, this package is private and unpublished, so there is no manifest
-`version` field to bump. The Git tag is the single source of truth.
+repos, this package is private and unpublished, so there is no package
+manifest to bump. The Git tag is the single source of truth. For a stable
+version the script also sets the `version` in
+[`server.json`](./server.json), the entry of the MCP server in the
+[MCP Registry](https://registry.modelcontextprotocol.io/).
 
 Pushing the tag triggers the
 [`docker.yml`](.github/workflows/docker.yml) workflow, which builds and
 pushes the multi-arch image to Docker Hub. The `test.yml` workflow runs
 on every push / PR and must stay green.
+
+Once `api.dicebear.com` runs the new image, publish the registry entry
+with [`mcp-publisher`](https://modelcontextprotocol.io/registry/quickstart).
+The namespace `com.dicebear` is proven by a DNS TXT record on
+`dicebear.com`, so logging in needs the matching private key:
+
+```sh
+mcp-publisher login dns --domain dicebear.com --private-key "$PRIVATE_KEY"
+mcp-publisher publish
+```
 
 ## Licensing
 
