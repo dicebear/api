@@ -61,7 +61,7 @@ With `MCP=1` the API also answers [Model Context Protocol](https://modelcontextp
 | `build_avatar_url`  | Checks the options and returns an avatar URL with license notes |
 | `render_avatar`     | Returns the SVG markup of an avatar                             |
 
-The tools check options against the style and report every problem in one answer, so an agent can fix its call. Links use the host of the request. Behind a proxy, set `PUBLIC_URL` to the address clients reach the API at. The endpoint does not start next to `SIGNING_SECRETS`, because the links it returns carry no signature.
+The tools check options against the style and report every problem in one answer, so an agent can fix its call. Links use the host of the request. Behind a proxy, set `PUBLIC_URL` to the address clients reach the API at. With `MCP=1`, the API refuses to start next to `SIGNING_SECRETS`, because the links the tools return carry no signature.
 
 ## Getting started
 

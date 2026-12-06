@@ -21,12 +21,18 @@ function readSigningSecrets(): string[] {
 
 function readMcpConfig(): Config['mcp'] {
   const enabled = Boolean(Number(process.env.MCP ?? 0));
+
+  // PUBLIC_URL is a common name in other setups, so read it only for MCP.
+  if (!enabled) {
+    return { enabled };
+  }
+
   const publicUrl =
     process.env.PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
 
   // The links the MCP tools hand out carry no signature, so a signing API
   // would answer every one of them with a 403.
-  if (enabled && readSigningSecrets().length > 0) {
+  if (readSigningSecrets().length > 0) {
     throw new Error(
       'MCP cannot run next to SIGNING_SECRETS: the avatar links it returns are not signed.',
     );
@@ -34,7 +40,7 @@ function readMcpConfig(): Config['mcp'] {
 
   if (
     publicUrl !== undefined &&
-    !/^https?:$/.test(URL.parse(publicUrl)?.protocol ?? '')
+    !(URL.canParse(publicUrl) && /^https?:$/.test(new URL(publicUrl).protocol))
   ) {
     throw new Error(
       `PUBLIC_URL must be an absolute URL such as "https://api.example.com", got "${publicUrl}".`,

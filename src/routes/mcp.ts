@@ -1,6 +1,7 @@
 import type {
   FastifyInstance,
   FastifyPluginCallback,
+  FastifyReply,
   FastifyRequest,
 } from 'fastify';
 import {
@@ -12,7 +13,7 @@ import {
 import * as z from 'zod';
 import { OptionsDescriptor } from '@dicebear/core';
 import type { StyleEntry } from '../types.js';
-import { config } from '../config.js';
+import { config, IMAGE_FORMATS } from '../config.js';
 import { AVATAR_FORMATS } from './style.js';
 import {
   serializeAvatarOptions,
@@ -58,13 +59,15 @@ function describeStyle(name: string, entry: StyleEntry): StyleSummary {
   const basedOn = meta.source().name();
   const source = meta.source().url();
   const license = { name: meta.license().name(), url: meta.license().url() };
+  // Some license names end in a period, the credit adds its own.
+  const licenseName = license.name?.replace(/\.+$/, '');
   const ownWork = creator === 'DiceBear';
   const publicDomain = license.name?.includes('CC0') ?? false;
 
   let credit: string | undefined;
 
   if (!ownWork && !publicDomain) {
-    credit = `${basedOn ? `"${basedOn}"` : 'Original work'}${source ? ` (${source})` : ''} by ${creator}${homepage ? ` (${homepage})` : ''}, licensed under ${license.name}${license.url ? ` (${license.url})` : ''}`;
+    credit = `${basedOn ? `"${basedOn}"` : 'Original work'}${source ? ` (${source})` : ''} by ${creator}${homepage ? ` (${homepage})` : ''}, licensed under ${licenseName}${license.url ? ` (${license.url})` : ''}`;
   }
 
   return {
@@ -72,7 +75,7 @@ function describeStyle(name: string, entry: StyleEntry): StyleSummary {
     creator,
     basedOn,
     license,
-    attributionRequired: license.name?.includes('CC BY') ?? false,
+    attributionRequired: credit !== undefined,
     credit,
     animated: entry.style.hasAnimations(),
     docs: `${SITE}/styles/${name}/`,
@@ -93,8 +96,19 @@ function failure(...messages: string[]): CallToolResult {
   };
 }
 
-/** Hands an MCP request from Fastify to the web standard handler. */
-function toWebRequest(request: FastifyRequest, url: URL): Request {
+/**
+ * Hands an MCP request from Fastify to the web standard handler. The signal
+ * aborts when the client goes away, so the handler can stop its work.
+ */
+function toWebRequest(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  url: URL,
+): Request {
+  const abort = new AbortController();
+
+  reply.raw.on('close', () => abort.abort());
+
   const headers = new Headers();
 
   for (const [name, value] of Object.entries(request.headers)) {
@@ -113,6 +127,7 @@ function toWebRequest(request: FastifyRequest, url: URL): Request {
   return new Request(url, {
     method: request.method,
     headers,
+    signal: abort.signal,
   });
 }
 
@@ -187,6 +202,27 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     }
 
     return { ok: false, message };
+  }
+
+  /** The avatar route clamps raster sizes to the bounds of the format. */
+  function sizeNote(
+    format: string,
+    options: Record<string, OptionValue> | undefined,
+  ): string | undefined {
+    const formatMeta = IMAGE_FORMATS[format];
+    const size = Number(options?.size);
+
+    if (!formatMeta || options?.size === undefined || !Number.isFinite(size)) {
+      return undefined;
+    }
+
+    const { min, max } = config[formatMeta.configKey].size;
+
+    if (size >= min && size <= max) {
+      return undefined;
+    }
+
+    return `${format.toUpperCase()} avatars on this API are ${min} to ${max} px, so this one comes in ${Math.min(Math.max(size, min), max)} px. SVG scales to any size.`;
   }
 
   function usageNotes(baseUrl: string, summary: StyleSummary): string[] {
@@ -349,9 +385,12 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
           return failure(check.message);
         }
 
+        const notes = usageNotes(baseUrl, found.summary);
+        const note = sizeNote(format, options as Record<string, OptionValue>);
+
         return result({
           url: `${styleUrl(style)}/${format}?${serialized.query}`,
-          notes: usageNotes(baseUrl, found.summary),
+          notes: note ? [note, ...notes] : notes,
         });
       },
     );
@@ -418,11 +457,10 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     handler: async (request, reply) => {
       const baseUrl =
         config.mcp.publicUrl ?? `${request.protocol}://${request.host}`;
+
       // Without PUBLIC_URL the base comes from the Host header, which the
       // client chooses. One that makes no URL is the client's fault.
-      const url = URL.parse(request.url, baseUrl);
-
-      if (!url) {
+      if (!URL.canParse(request.url, baseUrl)) {
         return reply.status(400).send({
           statusCode: 400,
           error: 'Bad Request',
@@ -430,7 +468,8 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
         });
       }
 
-      const response = await handler.fetch(toWebRequest(request, url), {
+      const url = new URL(request.url, baseUrl);
+      const response = await handler.fetch(toWebRequest(request, reply, url), {
         parsedBody: request.method === 'POST' ? request.body : undefined,
       });
 

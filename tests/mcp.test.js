@@ -173,6 +173,24 @@ describe('list_styles', () => {
     assert.equal(initials.attributionRequired, false);
     assert.equal(initials.credit, undefined);
   });
+
+  test('asks for credit on every style but own work and CC0', async () => {
+    const { styles } = (await callTool('list_styles', {})).structuredContent;
+
+    for (const style of styles) {
+      const free =
+        style.creator === 'DiceBear' || /CC0/.test(style.license.name ?? '');
+
+      assert.equal(style.attributionRequired, !free, style.name);
+      assert.equal(style.credit === undefined, free, style.name);
+      assert.doesNotMatch(style.credit ?? '', /\.$/, style.name);
+    }
+
+    assert.equal(
+      styles.find((style) => style.name === 'icons').attributionRequired,
+      true,
+    );
+  });
 });
 
 describe('get_style_options', () => {
@@ -240,9 +258,13 @@ describe('build_avatar_url', () => {
     assert.equal(res.body, rendered.structuredContent.svg);
   });
 
-  test('asks for credit on CC BY styles only', async () => {
+  test('asks for credit unless the style needs none', async () => {
     const ccBy = await callTool('build_avatar_url', {
       style: 'adventurer',
+      seed: 'a',
+    });
+    const mit = await callTool('build_avatar_url', {
+      style: 'icons',
       seed: 'a',
     });
     const cc0 = await callTool('build_avatar_url', {
@@ -251,7 +273,25 @@ describe('build_avatar_url', () => {
     });
 
     assert.ok(ccBy.structuredContent.notes.some((note) => /Credit/.test(note)));
+    assert.ok(mit.structuredContent.notes.some((note) => /Credit/.test(note)));
     assert.deepEqual(cc0.structuredContent.notes, []);
+  });
+
+  test('notes when a raster size gets clamped', async () => {
+    const clamped = await callTool('build_avatar_url', {
+      style: 'initials',
+      seed: 'a',
+      format: 'png',
+      options: { size: 2000 },
+    });
+    const svg = await callTool('build_avatar_url', {
+      style: 'initials',
+      seed: 'a',
+      options: { size: 2000 },
+    });
+
+    assert.match(clamped.structuredContent.notes[0], /comes in 256 px/);
+    assert.deepEqual(svg.structuredContent.notes, []);
   });
 
   test('reports every invalid option at once', async () => {
@@ -373,6 +413,17 @@ describe('serializeAvatarOptions', () => {
     assert.equal(result.ok, false);
     assert.equal(result.errors.length, 5);
   });
+
+  test('takes booleans only in the spelling the route reads', () => {
+    assert.equal(
+      serializeAvatarOptions(descriptor, 'a', { clip: 'true' }).ok,
+      true,
+    );
+    assert.equal(
+      serializeAvatarOptions(descriptor, 'a', { clip: 'TRUE' }).ok,
+      false,
+    );
+  });
 });
 
 describe('configuration', () => {
@@ -409,6 +460,13 @@ describe('configuration', () => {
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /PUBLIC_URL must be an absolute URL/);
+  });
+
+  test('ignores PUBLIC_URL while the endpoint is off', () => {
+    const result = runChild({ MCP: undefined, PUBLIC_URL: '/' }, script);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '404');
   });
 
   test('answers 400 to a Host header that forms no URL', () => {

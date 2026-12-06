@@ -168,10 +168,8 @@ function checkField(key: string, field: Field, value: OptionValue): string[] {
     }
 
     case 'boolean': {
-      if (
-        items.length !== 1 ||
-        !['true', 'false'].includes(String(items[0]).toLowerCase())
-      ) {
+      // The route reads only these two spellings, not "TRUE" or "True".
+      if (items.length !== 1 || !['true', 'false'].includes(String(items[0]))) {
         errors.push(`"${key}" takes true or false.`);
       }
 
