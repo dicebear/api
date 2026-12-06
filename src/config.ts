@@ -38,12 +38,26 @@ function readMcpConfig(): Config['mcp'] {
     );
   }
 
+  // The tools append the avatar path to this string, so a query, a fragment
+  // or credentials would end up in the wrong place of every link.
+  const url =
+    publicUrl !== undefined && URL.canParse(publicUrl)
+      ? new URL(publicUrl)
+      : undefined;
+
   if (
     publicUrl !== undefined &&
-    !(URL.canParse(publicUrl) && /^https?:$/.test(new URL(publicUrl).protocol))
+    !(
+      url &&
+      /^https?:$/.test(url.protocol) &&
+      !url.search &&
+      !url.hash &&
+      !url.username &&
+      !url.password
+    )
   ) {
     throw new Error(
-      `PUBLIC_URL must be an absolute URL such as "https://api.example.com", got "${publicUrl}".`,
+      `PUBLIC_URL must be an absolute URL without query, fragment or credentials, such as "https://api.example.com", got "${publicUrl}".`,
     );
   }
 

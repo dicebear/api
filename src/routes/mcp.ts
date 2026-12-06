@@ -1,4 +1,5 @@
 import type {
+  FastifyError,
   FastifyInstance,
   FastifyPluginCallback,
   FastifyReply,
@@ -161,6 +162,9 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     for (const key of config.excludedOptions) {
       delete descriptor[key];
     }
+
+    // The tools take the seed as an argument of its own.
+    delete descriptor.seed;
 
     catalog.set(name, {
       entry,
@@ -449,6 +453,27 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     // connection open. Keep a bound on how many one process carries.
     maxSubscriptions: 100,
     onerror: (error) => app.log.error(error),
+  });
+
+  // A body that is no JSON fails in the parser of Fastify, before the
+  // handler runs. Clients still expect a JSON-RPC answer for it. The plugin
+  // is encapsulated, so this reaches only the MCP route.
+  app.setErrorHandler<FastifyError>((error, _request, reply) => {
+    if (
+      error.code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+      error.code === 'FST_ERR_CTP_EMPTY_JSON_BODY'
+    ) {
+      return reply
+        .status(400)
+        .header('Cache-Control', 'no-store')
+        .send({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32700, message: `Parse error: ${error.message}` },
+        });
+    }
+
+    throw error;
   });
 
   app.route({

@@ -100,6 +100,21 @@ describe('MCP endpoint', () => {
     }
   });
 
+  test('answers a body that is no JSON with a JSON-RPC parse error', async () => {
+    const res = await server.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: { 'content-type': 'application/json' },
+      payload: '{"jsonrpc":',
+    });
+    const body = res.json();
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(body.jsonrpc, '2.0');
+    assert.equal(body.id, null);
+    assert.equal(body.error.code, -32700);
+  });
+
   test('GET is not allowed on the stateless endpoint', async () => {
     const res = await server.inject({
       method: 'GET',
@@ -202,6 +217,7 @@ describe('get_style_options', () => {
     assert.equal(options.backgroundColor.type, 'color');
     assert.equal(options.title, undefined);
     assert.equal(options.fontFamily, undefined);
+    assert.equal(options.seed, undefined);
     assert.ok(formats.includes('svg'));
     assert.ok(!formats.includes('jpeg'));
   });
@@ -460,6 +476,19 @@ describe('configuration', () => {
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /PUBLIC_URL must be an absolute URL/);
+  });
+
+  test('refuses a PUBLIC_URL with query, fragment or credentials', () => {
+    for (const publicUrl of [
+      'https://api.example.com/?x=1',
+      'https://api.example.com#top',
+      'https://user:secret@api.example.com',
+    ]) {
+      const result = runChild({ MCP: '1', PUBLIC_URL: publicUrl }, script);
+
+      assert.notEqual(result.status, 0, publicUrl);
+      assert.match(result.stderr, /without query, fragment or credentials/);
+    }
   });
 
   test('ignores PUBLIC_URL while the endpoint is off', () => {

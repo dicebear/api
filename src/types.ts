@@ -74,7 +74,10 @@ export type Config = {
   };
   mcp: {
     enabled: boolean;
-    /** Origin the MCP tools put in front of avatar links, without a slash at the end. */
+    /**
+     * Base URL the MCP tools put in front of avatar links: an origin, maybe
+     * with a path, without a slash at the end.
+     */
     publicUrl?: string;
   };
   cacheControl: {
