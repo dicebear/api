@@ -54,12 +54,12 @@ http://localhost:3000/11.x/lorelei/png?seed=Felix&size=96&backgroundColor=b6e3f4
 
 With `MCP=1` the API also answers [Model Context Protocol](https://modelcontextprotocol.io/) requests at `/mcp`, so AI agents can look up styles and build avatar links. The endpoint is stateless, speaks Streamable HTTP and covers the newest line in `VERSIONS`. No tool changes anything:
 
-| Tool                | Description                                                     |
-| ------------------- | --------------------------------------------------------------- |
-| `list_styles`       | Styles with creator, license, credit line and a preview link    |
-| `get_style_options` | Options of a style with their types, allowed values and bounds  |
-| `build_avatar_url`  | Checks the options and returns an avatar URL with license notes |
-| `render_avatar`     | Returns the SVG markup of an avatar                             |
+| Tool                | Description                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `list_styles`       | Styles with creator, license and a preview link                                      |
+| `get_style_options` | Options of a style with their types, allowed values and bounds, plus its credit line |
+| `build_avatar_url`  | Checks the options and returns an avatar URL with license notes                      |
+| `render_avatar`     | Returns the SVG markup of an avatar                                                  |
 
 The tools check options against the style and report every problem in one answer, so an agent can fix its call. Links use the host of the request. Behind a proxy, set `PUBLIC_URL` to the address clients reach the API at. With `MCP=1`, the API refuses to start next to `SIGNING_SECRETS`, because the links the tools return carry no signature.
 

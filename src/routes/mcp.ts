@@ -26,11 +26,16 @@ const SITE = 'https://www.dicebear.com';
 /** Only the hosted API carries the non-commercial rule. */
 const HOSTED_API_HOST = 'api.dicebear.com';
 
-const TOOL_ANNOTATIONS: ToolAnnotations = {
-  readOnlyHint: true,
-  idempotentHint: true,
-  openWorldHint: false,
-};
+/** Every tool only reads, from this API alone. */
+function readOnly(title: string): ToolAnnotations {
+  return {
+    title,
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  };
+}
 
 type StyleSummary = {
   name: string;
@@ -85,7 +90,8 @@ function describeStyle(name: string, entry: StyleEntry): StyleSummary {
 
 function result(data: Record<string, unknown>): CallToolResult {
   return {
-    content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+    // Compact, as an agent reads the text and pays for every token of it.
+    content: [{ type: 'text', text: JSON.stringify(data) }],
     structuredContent: data,
   };
 }
@@ -281,7 +287,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     const server = new McpServer(
       { name: 'dicebear', title: 'DiceBear', version: `${version}.x` },
       {
-        instructions: `DiceBear draws deterministic avatars: the same style, seed and options always give the same image. Call list_styles to pick a style, get_style_options to see what it can change, then build_avatar_url for a link to embed or render_avatar for the SVG markup. Links point at the ${version}.x line of the DiceBear HTTP API. Docs: ${SITE}/llms.txt`,
+        instructions: `DiceBear draws deterministic avatars: the same style, seed and options always give the same image. Call list_styles to pick a style, get_style_options to see what it can change, then build_avatar_url for a link to embed or render_avatar for the SVG markup. Links point at the ${version}.x line of the DiceBear HTTP API.`,
       },
     );
 
@@ -290,7 +296,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'List avatar styles',
         description:
-          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated, a preview link and the docs page.',
+          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated and a preview link.',
         inputSchema: z.object({
           query: z
             .string()
@@ -300,7 +306,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
               'Only styles whose name, creator or source work contains this text, for example "pixel" or "pablo".',
             ),
         }),
-        annotations: TOOL_ANNOTATIONS,
+        annotations: readOnly('List avatar styles'),
       },
       async ({ query }) => {
         const needle = query?.trim().toLowerCase();
@@ -313,8 +319,15 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
                 text?.toLowerCase().includes(needle),
               ),
           )
+          // The overview only. Credit line, license link and docs come with
+          // the options of a style and with every avatar link.
           .map((summary) => ({
-            ...summary,
+            name: summary.name,
+            creator: summary.creator,
+            basedOn: summary.basedOn,
+            license: summary.license.name,
+            attributionRequired: summary.attributionRequired,
+            animated: summary.animated,
             preview: `${styleUrl(summary.name)}/svg?seed=${encodeURIComponent(summary.name)}`,
           }));
 
@@ -327,9 +340,9 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'Get style options',
         description:
-          'Returns every option a style accepts, with its type, allowed values and bounds, and the image formats this API serves.',
+          'Returns every option a style accepts, with its type, allowed values and bounds, the image formats this API serves, and the license and credit line of the style.',
         inputSchema: z.object({ style: styleArgument }),
-        annotations: TOOL_ANNOTATIONS,
+        annotations: readOnly('Get style options'),
       },
       async ({ style }) => {
         const found = findStyle(style);
@@ -342,6 +355,8 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
           style,
           formats,
           options: found.descriptor,
+          license: found.summary.license,
+          credit: found.summary.credit,
           docs: found.summary.docs,
         });
       },
@@ -362,7 +377,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
             .describe('Image format. SVG is the smallest and scales.'),
           options: optionsArgument,
         }),
-        annotations: TOOL_ANNOTATIONS,
+        annotations: readOnly('Build avatar URL'),
       },
       async ({ style, seed, format, options }) => {
         const found = findStyle(style);
@@ -410,7 +425,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
           seed: seedArgument,
           options: optionsArgument,
         }),
-        annotations: TOOL_ANNOTATIONS,
+        annotations: readOnly('Render avatar'),
       },
       async ({ style, seed, options }) => {
         const found = findStyle(style);

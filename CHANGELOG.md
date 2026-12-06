@@ -15,6 +15,15 @@ DiceBear library.
 
 ## [Unreleased]
 
+### Changed
+
+- The MCP tools answer in compact JSON. `list_styles` lists each style without
+  its credit line and license link, which come with `get_style_options` and with
+  every avatar link instead. Without a query, its answer drops from about 33 KB
+  to 14 KB.
+- Every MCP tool carries `title` and `destructiveHint` among its annotations.
+- The MCP server instructions no longer point at `llms.txt`.
+
 ## [4.17.0] - 2026-12-06
 
 An optional MCP endpoint for AI agents. All avatars under `/11.x/` and `/10.x/`
