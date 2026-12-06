@@ -42,6 +42,7 @@ The project is MIT licensed, including commercial use.
 | `GET /11.x/{style}/definition.json`     | Raw style definition (opt-in via `DEFINITION`)    |
 | `GET /11.x/{style}/options.json`        | Options descriptor (opt-in via `OPTIONS`)         |
 | `GET /health`                           | Health check for load balancers and orchestrators |
+| `GET /favicon.{ico,svg}`                | The DiceBear icon, for browsers and MCP clients   |
 | `POST /mcp`                             | MCP server for AI agents (opt-in via `MCP`)       |
 
 The version prefix follows the `VERSIONS` variable. DiceBear 10 and 11 are enabled by default, so the same endpoints exist under `/10.x`. Each version serves the styles of its `@dicebear/styles` line; the 11 line plays animations when the `animation` option is set, the 10 line is always static. All options from the [style documentation](https://www.dicebear.com/styles/) work as query parameters:

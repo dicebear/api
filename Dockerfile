@@ -10,6 +10,7 @@ WORKDIR /app
 COPY --from=build /app/dist /app/dist
 COPY --from=build /app/fonts /app/fonts
 COPY --from=build /app/data /app/data
+COPY --from=build /app/assets /app/assets
 COPY LICENSE /app/LICENSE
 COPY package.json /app/package.json
 COPY package-lock.json /app/package-lock.json

@@ -15,6 +15,11 @@ DiceBear library.
 
 ## [Unreleased]
 
+### Added
+
+- The API serves the DiceBear icon at `/favicon.ico` and `/favicon.svg`, so
+  browsers, MCP clients and directories show it next to the API.
+
 ## [4.18.0] - 2026-12-06
 
 Smaller answers from the MCP tools. All avatars under `/11.x/` and `/10.x/` stay
