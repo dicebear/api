@@ -15,6 +15,11 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.17.0] - 2026-12-06
+
+An optional MCP endpoint for AI agents. All avatars under `/11.x/` and `/10.x/`
+stay the same.
+
 ### Added
 
 - An MCP endpoint at `/mcp` for AI agents, off by default. `MCP=1` turns it on.
@@ -355,7 +360,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.16.0...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.17.0...HEAD
+[4.17.0]: https://github.com/dicebear/api/compare/v4.16.0...v4.17.0
 [4.16.0]: https://github.com/dicebear/api/compare/v4.15.0...v4.16.0
 [4.15.0]: https://github.com/dicebear/api/compare/v4.15.0-rc.1...v4.15.0
 [4.15.0-rc.1]: https://github.com/dicebear/api/compare/v4.14.0...v4.15.0-rc.1
