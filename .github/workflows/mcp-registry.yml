@@ -27,7 +27,10 @@ jobs:
     env:
       MCP_PUBLISHER_VERSION: v1.8.23
     steps:
-      - uses: actions/checkout@v4
+      # Pinned like every action in this job, because the job holds the key.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Check that server.json matches the tag
         run: |
