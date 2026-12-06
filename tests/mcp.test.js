@@ -84,7 +84,7 @@ describe('MCP endpoint', () => {
     assert.match(message.result.instructions, /list_styles/);
   });
 
-  test('lists four read-only tools', async () => {
+  test('lists four read-only tools with titles', async () => {
     const { message } = await rpc('tools/list', {});
     const tools = message.result.tools;
 
@@ -97,6 +97,9 @@ describe('MCP endpoint', () => {
 
     for (const tool of tools) {
       assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+      assert.equal(tool.annotations.destructiveHint, false, tool.name);
+      assert.equal(tool.annotations.title, tool.title, tool.name);
+      assert.ok(tool.title, tool.name);
     }
   });
 
@@ -174,7 +177,8 @@ describe('list_styles', () => {
     assert.ok(result.structuredContent.styles.length >= 2);
     assert.equal(adventurer.name, 'adventurer');
     assert.equal(adventurer.attributionRequired, true);
-    assert.match(adventurer.credit, /Lisa Wischofsky/);
+    assert.equal(adventurer.license, 'CC BY 4.0');
+    assert.equal(adventurer.credit, undefined);
     assert.equal(
       adventurer.preview,
       'https://api.example.com/11.x/adventurer/svg?seed=adventurer',
@@ -186,7 +190,6 @@ describe('list_styles', () => {
     const [initials] = result.structuredContent.styles;
 
     assert.equal(initials.attributionRequired, false);
-    assert.equal(initials.credit, undefined);
   });
 
   test('asks for credit on every style but own work and CC0', async () => {
@@ -194,11 +197,9 @@ describe('list_styles', () => {
 
     for (const style of styles) {
       const free =
-        style.creator === 'DiceBear' || /CC0/.test(style.license.name ?? '');
+        style.creator === 'DiceBear' || /CC0/.test(style.license ?? '');
 
       assert.equal(style.attributionRequired, !free, style.name);
-      assert.equal(style.credit === undefined, free, style.name);
-      assert.doesNotMatch(style.credit ?? '', /\.$/, style.name);
     }
 
     assert.equal(
@@ -220,6 +221,65 @@ describe('get_style_options', () => {
     assert.equal(options.seed, undefined);
     assert.ok(formats.includes('svg'));
     assert.ok(!formats.includes('jpeg'));
+  });
+
+  test('returns the license and credit line of the style', async () => {
+    const credited = async (style) =>
+      (await callTool('get_style_options', { style })).structuredContent;
+    const { styles } = (await callTool('list_styles', {})).structuredContent;
+
+    for (const { name, attributionRequired } of styles) {
+      const { license, credit, docs } = await credited(name);
+
+      assert.equal(credit !== undefined, attributionRequired, name);
+      assert.doesNotMatch(credit ?? '', /\.$/, name);
+      assert.ok(license.name, name);
+      assert.equal(docs, `https://www.dicebear.com/styles/${name}/`);
+    }
+
+    assert.match((await credited('adventurer')).credit, /Lisa Wischofsky/);
+    assert.equal((await credited('initials')).credit, undefined);
+  });
+
+  test('adds credit lines and license links on request', async () => {
+    const { styles } = (
+      await callTool('list_styles', { query: 'Wischofsky', credits: true })
+    ).structuredContent;
+    const [adventurer] = styles;
+
+    assert.match(adventurer.credit, /Lisa Wischofsky/);
+    assert.equal(
+      adventurer.licenseUrl,
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+
+    const all = (await callTool('list_styles', { credits: true }))
+      .structuredContent.styles;
+
+    for (const style of all) {
+      assert.equal(
+        style.credit !== undefined,
+        style.attributionRequired,
+        style.name,
+      );
+    }
+
+    const [initials] = (
+      await callTool('list_styles', { query: 'initials', credits: true })
+    ).structuredContent.styles;
+
+    assert.equal(initials.credit, undefined);
+    assert.ok(initials.licenseUrl);
+  });
+
+  test('answers in compact JSON', async () => {
+    const result = await callTool('list_styles', {});
+
+    assert.doesNotMatch(result.content[0].text, /\n/);
+    assert.deepEqual(
+      JSON.parse(result.content[0].text),
+      result.structuredContent,
+    );
   });
 
   test('names unknown styles as an error', async () => {
