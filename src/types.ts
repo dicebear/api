@@ -72,6 +72,11 @@ export type Config = {
   initialsFilter: {
     enabled: boolean;
   };
+  mcp: {
+    enabled: boolean;
+    /** Origin the MCP tools put in front of avatar links, without a slash at the end. */
+    publicUrl?: string;
+  };
   cacheControl: {
     avatar: number;
     styles: number;

@@ -1,0 +1,436 @@
+import type {
+  FastifyInstance,
+  FastifyPluginCallback,
+  FastifyRequest,
+} from 'fastify';
+import {
+  createMcpHandler,
+  McpServer,
+  type CallToolResult,
+  type ToolAnnotations,
+} from '@modelcontextprotocol/server';
+import * as z from 'zod';
+import { OptionsDescriptor } from '@dicebear/core';
+import type { StyleEntry } from '../types.js';
+import { config } from '../config.js';
+import { AVATAR_FORMATS } from './style.js';
+import {
+  serializeAvatarOptions,
+  type OptionValue,
+} from '../utils/avatar-options.js';
+
+const SITE = 'https://www.dicebear.com';
+
+/** Only the hosted API carries the non-commercial rule. */
+const HOSTED_API_HOST = 'api.dicebear.com';
+
+const TOOL_ANNOTATIONS: ToolAnnotations = {
+  readOnlyHint: true,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+type StyleSummary = {
+  name: string;
+  creator?: string;
+  basedOn?: string;
+  license: { name?: string; url?: string };
+  attributionRequired: boolean;
+  credit?: string;
+  animated: boolean;
+  docs: string;
+};
+
+type McpStyle = {
+  entry: StyleEntry;
+  summary: StyleSummary;
+  descriptor: ReturnType<OptionsDescriptor['toJSON']>;
+};
+
+/**
+ * Same wording as the licenses page of the website: own work needs no
+ * credit, CC0 waives it, everything else names the work and its creator.
+ */
+function describeStyle(name: string, entry: StyleEntry): StyleSummary {
+  const meta = entry.style.meta();
+  const creator = meta.creator().name();
+  const homepage = meta.creator().url();
+  const basedOn = meta.source().name();
+  const source = meta.source().url();
+  const license = { name: meta.license().name(), url: meta.license().url() };
+  const ownWork = creator === 'DiceBear';
+  const publicDomain = license.name?.includes('CC0') ?? false;
+
+  let credit: string | undefined;
+
+  if (!ownWork && !publicDomain) {
+    credit = `${basedOn ? `"${basedOn}"` : 'Original work'}${source ? ` (${source})` : ''} by ${creator}${homepage ? ` (${homepage})` : ''}, licensed under ${license.name}${license.url ? ` (${license.url})` : ''}`;
+  }
+
+  return {
+    name,
+    creator,
+    basedOn,
+    license,
+    attributionRequired: license.name?.includes('CC BY') ?? false,
+    credit,
+    animated: entry.style.hasAnimations(),
+    docs: `${SITE}/styles/${name}/`,
+  };
+}
+
+function result(data: Record<string, unknown>): CallToolResult {
+  return {
+    content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+    structuredContent: data,
+  };
+}
+
+function failure(...messages: string[]): CallToolResult {
+  return {
+    content: [{ type: 'text', text: messages.join('\n') }],
+    isError: true,
+  };
+}
+
+/** Hands an MCP request from Fastify to the web standard handler. */
+function toWebRequest(request: FastifyRequest, baseUrl: string): Request {
+  const headers = new Headers();
+
+  for (const [name, value] of Object.entries(request.headers)) {
+    // The body is handed over parsed, so its framing headers no longer apply.
+    if (
+      value === undefined ||
+      name === 'content-length' ||
+      name === 'transfer-encoding'
+    ) {
+      continue;
+    }
+
+    headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+
+  return new Request(new URL(request.url, baseUrl), {
+    method: request.method,
+    headers,
+  });
+}
+
+type Options = {
+  version: number;
+  styles: Map<string, StyleEntry>;
+};
+
+/**
+ * A stateless MCP endpoint over the newest version line. Every tool reads,
+ * none writes: agents look up styles and options and get avatar links that
+ * point back at this API.
+ */
+export const mcpRoutes: FastifyPluginCallback<Options> = (
+  app: FastifyInstance,
+  { version, styles },
+  done,
+) => {
+  const prefix = `/${version}.x`;
+  const formats = AVATAR_FORMATS.filter((format) => format !== 'jpeg');
+  const catalog = new Map<string, McpStyle>();
+
+  for (const [name, entry] of [...styles].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const descriptor = new OptionsDescriptor(entry.style).toJSON();
+
+    for (const key of config.excludedOptions) {
+      delete descriptor[key];
+    }
+
+    catalog.set(name, {
+      entry,
+      summary: describeStyle(name, entry),
+      descriptor,
+    });
+  }
+
+  const styleNames = [...catalog.keys()];
+
+  function findStyle(name: string): McpStyle | CallToolResult {
+    return (
+      catalog.get(name) ??
+      failure(
+        `Unknown style "${name}". Call list_styles for the style names, such as ${styleNames.slice(0, 5).join(', ')}.`,
+      )
+    );
+  }
+
+  /**
+   * Asks the avatar route itself, so a link passes the same checks as a
+   * request from a browser. Returns the SVG or the message of the route.
+   */
+  async function render(
+    path: string,
+  ): Promise<{ ok: true; svg: string } | { ok: false; message: string }> {
+    const response = await app.inject({ method: 'GET', url: path });
+
+    if (response.statusCode === 200) {
+      return { ok: true, svg: response.body };
+    }
+
+    let message = response.body;
+
+    try {
+      message = JSON.parse(response.body).message ?? message;
+    } catch {
+      // Not JSON, keep the body.
+    }
+
+    return { ok: false, message };
+  }
+
+  function usageNotes(baseUrl: string, summary: StyleSummary): string[] {
+    const notes: string[] = [];
+
+    if (new URL(baseUrl).host === HOSTED_API_HOST) {
+      notes.push(
+        `The hosted API at ${HOSTED_API_HOST} is free for non-commercial use. Commercial projects use a DiceBear library or self-host the API (Docker image dicebear/api), both free: ${SITE}/start/pick-your-integration/`,
+      );
+    }
+
+    if (summary.attributionRequired && summary.credit) {
+      notes.push(
+        `Credit this style where the avatars are shown: ${summary.credit}.`,
+      );
+    }
+
+    return notes;
+  }
+
+  const styleArgument = z
+    .string()
+    .describe('Style name from list_styles, for example "lorelei".');
+  const seedArgument = z
+    .string()
+    .max(1024)
+    .describe(
+      'Any text, such as a user name or ID. The same seed and options always give the same avatar.',
+    );
+  const optionsArgument = z
+    .record(
+      z.string(),
+      z.union([
+        z.string(),
+        z.number(),
+        z.boolean(),
+        z.array(z.union([z.string(), z.number()])),
+        z.record(z.string(), z.number()),
+      ]),
+    )
+    .optional()
+    .describe(
+      'Style options from get_style_options, for example {"backgroundColor": ["b6e3f4", "c0aede"], "eyesVariant": ["variant01"], "flip": "horizontal", "size": 64}. Lists are arrays, weighted enums take an object of value to weight, colors are hex.',
+    );
+
+  const factory = ({ requestInfo }: { requestInfo?: Request }) => {
+    const baseUrl =
+      config.mcp.publicUrl ??
+      (requestInfo ? new URL(requestInfo.url).origin : '');
+    const styleUrl = (name: string) => `${baseUrl}${prefix}/${name}`;
+
+    const server = new McpServer(
+      { name: 'dicebear', title: 'DiceBear', version: `${version}.x` },
+      {
+        instructions: `DiceBear draws deterministic avatars: the same style, seed and options always give the same image. Call list_styles to pick a style, get_style_options to see what it can change, then build_avatar_url for a link to embed or render_avatar for the SVG markup. Links point at the ${version}.x line of the DiceBear HTTP API. Docs: ${SITE}/llms.txt`,
+      },
+    );
+
+    server.registerTool(
+      'list_styles',
+      {
+        title: 'List avatar styles',
+        description:
+          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated, a preview link and the docs page.',
+        inputSchema: z.object({
+          query: z
+            .string()
+            .max(100)
+            .optional()
+            .describe(
+              'Only styles whose name, creator or source work contains this text, for example "pixel" or "pablo".',
+            ),
+        }),
+        annotations: TOOL_ANNOTATIONS,
+      },
+      async ({ query }) => {
+        const needle = query?.trim().toLowerCase();
+        const list = [...catalog.values()]
+          .map(({ summary }) => summary)
+          .filter(
+            (summary) =>
+              !needle ||
+              [summary.name, summary.creator, summary.basedOn].some((text) =>
+                text?.toLowerCase().includes(needle),
+              ),
+          )
+          .map((summary) => ({
+            ...summary,
+            preview: `${styleUrl(summary.name)}/svg?seed=${encodeURIComponent(summary.name)}`,
+          }));
+
+        return result({ version: `${version}.x`, styles: list });
+      },
+    );
+
+    server.registerTool(
+      'get_style_options',
+      {
+        title: 'Get style options',
+        description:
+          'Returns every option a style accepts, with its type, allowed values and bounds, and the image formats this API serves.',
+        inputSchema: z.object({ style: styleArgument }),
+        annotations: TOOL_ANNOTATIONS,
+      },
+      async ({ style }) => {
+        const found = findStyle(style);
+
+        if ('content' in found) {
+          return found;
+        }
+
+        return result({
+          style,
+          formats,
+          options: found.descriptor,
+          docs: found.summary.docs,
+        });
+      },
+    );
+
+    server.registerTool(
+      'build_avatar_url',
+      {
+        title: 'Build avatar URL',
+        description:
+          'Checks the options and returns an avatar link on the DiceBear HTTP API, ready for an <img> tag, plus notes on license and use.',
+        inputSchema: z.object({
+          style: styleArgument,
+          seed: seedArgument,
+          format: z
+            .enum(formats as [string, ...string[]])
+            .default('svg')
+            .describe('Image format. SVG is the smallest and scales.'),
+          options: optionsArgument,
+        }),
+        annotations: TOOL_ANNOTATIONS,
+      },
+      async ({ style, seed, format, options }) => {
+        const found = findStyle(style);
+
+        if ('content' in found) {
+          return found;
+        }
+
+        const serialized = serializeAvatarOptions(
+          found.descriptor,
+          seed,
+          options as Record<string, OptionValue> | undefined,
+        );
+
+        if (!serialized.ok) {
+          return failure(...serialized.errors);
+        }
+
+        const check = await render(
+          `${prefix}/${style}/svg?${serialized.query}`,
+        );
+
+        if (!check.ok) {
+          return failure(check.message);
+        }
+
+        return result({
+          url: `${styleUrl(style)}/${format}?${serialized.query}`,
+          notes: usageNotes(baseUrl, found.summary),
+        });
+      },
+    );
+
+    server.registerTool(
+      'render_avatar',
+      {
+        title: 'Render avatar',
+        description:
+          'Returns the SVG markup of an avatar, for inlining or saving to a file. Prefer build_avatar_url when a link is enough.',
+        inputSchema: z.object({
+          style: styleArgument,
+          seed: seedArgument,
+          options: optionsArgument,
+        }),
+        annotations: TOOL_ANNOTATIONS,
+      },
+      async ({ style, seed, options }) => {
+        const found = findStyle(style);
+
+        if ('content' in found) {
+          return found;
+        }
+
+        const serialized = serializeAvatarOptions(
+          found.descriptor,
+          seed,
+          options as Record<string, OptionValue> | undefined,
+        );
+
+        if (!serialized.ok) {
+          return failure(...serialized.errors);
+        }
+
+        const rendered = await render(
+          `${prefix}/${style}/svg?${serialized.query}`,
+        );
+
+        if (!rendered.ok) {
+          return failure(rendered.message);
+        }
+
+        return result({
+          svg: rendered.svg,
+          url: `${styleUrl(style)}/svg?${serialized.query}`,
+          notes: usageNotes(baseUrl, found.summary),
+        });
+      },
+    );
+
+    return server;
+  };
+
+  const handler = createMcpHandler(factory, {
+    // The tools never change, so a subscription stream only holds a
+    // connection open. Keep a bound on how many one process carries.
+    maxSubscriptions: 100,
+    onerror: (error) => app.log.error(error),
+  });
+
+  app.route({
+    method: ['GET', 'POST', 'DELETE'],
+    url: '/mcp',
+    handler: async (request, reply) => {
+      const baseUrl =
+        config.mcp.publicUrl ?? `${request.protocol}://${request.host}`;
+      const response = await handler.fetch(toWebRequest(request, baseUrl), {
+        parsedBody: request.method === 'POST' ? request.body : undefined,
+      });
+
+      reply.status(response.status);
+      response.headers.forEach((value, name) => reply.header(name, value));
+      reply.header('Cache-Control', 'no-store');
+
+      // Clients of the 2025 protocol get their answer as an event stream.
+      return reply.send(response.body ?? '');
+    },
+  });
+
+  app.addHook('onClose', async () => {
+    await handler.close();
+  });
+
+  done();
+};

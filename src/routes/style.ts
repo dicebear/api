@@ -43,9 +43,11 @@ const paramsSchema = {
   },
 };
 
-const FORMATS: ReadonlySet<string> = new Set(
-  paramsSchema.properties.format.enum,
-);
+/** The formats the avatar routes serve, `jpeg` included as alias of `jpg`. */
+export const AVATAR_FORMATS: readonly string[] =
+  paramsSchema.properties.format.enum;
+
+const FORMATS: ReadonlySet<string> = new Set(AVATAR_FORMATS);
 
 /**
  * A path whose format segment is no format, such as `foo` or a

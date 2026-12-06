@@ -42,12 +42,26 @@ The project is MIT licensed, including commercial use.
 | `GET /11.x/{style}/definition.json`     | Raw style definition (opt-in via `DEFINITION`)    |
 | `GET /11.x/{style}/options.json`        | Options descriptor (opt-in via `OPTIONS`)         |
 | `GET /health`                           | Health check for load balancers and orchestrators |
+| `POST /mcp`                             | MCP server for AI agents (opt-in via `MCP`)       |
 
 The version prefix follows the `VERSIONS` variable. DiceBear 10 and 11 are enabled by default, so the same endpoints exist under `/10.x`. Each version serves the styles of its `@dicebear/styles` line; the 11 line plays animations when the `animation` option is set, the 10 line is always static. All options from the [style documentation](https://www.dicebear.com/styles/) work as query parameters:
 
 ```
 http://localhost:3000/11.x/lorelei/png?seed=Felix&size=96&backgroundColor=b6e3f4&borderRadius=50
 ```
+
+## MCP server
+
+With `MCP=1` the API also answers [Model Context Protocol](https://modelcontextprotocol.io/) requests at `/mcp`, so AI agents can look up styles and build avatar links. The endpoint is stateless, speaks Streamable HTTP and covers the newest line in `VERSIONS`. No tool changes anything:
+
+| Tool                | Description                                                     |
+| ------------------- | --------------------------------------------------------------- |
+| `list_styles`       | Styles with creator, license, credit line and a preview link    |
+| `get_style_options` | Options of a style with their types, allowed values and bounds  |
+| `build_avatar_url`  | Checks the options and returns an avatar URL with license notes |
+| `render_avatar`     | Returns the SVG markup of an avatar                             |
+
+The tools check options against the style and report every problem in one answer, so an agent can fix its call. Links use the host of the request. Behind a proxy, set `PUBLIC_URL` to the address clients reach the API at. The endpoint does not start next to `SIGNING_SECRETS`, because the links it returns carry no signature.
 
 ## Getting started
 
@@ -86,43 +100,45 @@ npm start
 
 ## Environment variables
 
-| Variable                           | Default                                       | Description                                                                                          |
-| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `PORT`                             | `3000`                                        | Port to listen on.                                                                                   |
-| `HOST`                             | `0.0.0.0`                                     | Host to bind to (all IPv4 addresses by default).                                                     |
-| `LOGGER`                           | `0`                                           | Enable request logger (1 = on, 0 = off).                                                             |
-| `WORKERS`                          | `1`                                           | Number of worker processes (Node.js cluster).                                                        |
-| `VERSIONS`                         | `10,11`                                       | Comma-separated list of supported DiceBear major versions.                                           |
-| `CACHE_CONTROL_AVATARS`            | `31536000`                                    | Cache duration for avatar responses in seconds (1 year).                                             |
-| `CACHE_CONTROL_STYLES`             | `3600`                                        | Cache duration for the styles listing in seconds (1 hour).                                           |
-| `PNG`                              | `1`                                           | Enable the PNG endpoint (1 = on, 0 = off).                                                           |
-| `PNG_SIZE_MIN`                     | `1`                                           | Minimum allowed PNG size in px.                                                                      |
-| `PNG_SIZE_MAX`                     | `256`                                         | Maximum allowed PNG size in px.                                                                      |
-| `PNG_SIZE_DEFAULT`                 | `128`                                         | Default PNG size in px.                                                                              |
-| `PNG_EXIF`                         | `1`                                           | Enable EXIF metadata for PNG (1 = on, 0 = off).                                                      |
-| `JPEG`                             | `1`                                           | Enable the JPEG endpoint (1 = on, 0 = off).                                                          |
-| `JPEG_SIZE_MIN`                    | `1`                                           | Minimum allowed JPEG size in px.                                                                     |
-| `JPEG_SIZE_MAX`                    | `256`                                         | Maximum allowed JPEG size in px.                                                                     |
-| `JPEG_SIZE_DEFAULT`                | `128`                                         | Default JPEG size in px.                                                                             |
-| `JPEG_EXIF`                        | `1`                                           | Enable EXIF metadata for JPEG (1 = on, 0 = off).                                                     |
-| `WEBP`                             | `1`                                           | Enable the WebP endpoint (1 = on, 0 = off).                                                          |
-| `WEBP_SIZE_MIN`                    | `1`                                           | Minimum allowed WebP size in px.                                                                     |
-| `WEBP_SIZE_MAX`                    | `256`                                         | Maximum allowed WebP size in px.                                                                     |
-| `WEBP_SIZE_DEFAULT`                | `128`                                         | Default WebP size in px.                                                                             |
-| `WEBP_EXIF`                        | `1`                                           | Enable EXIF metadata for WebP (1 = on, 0 = off).                                                     |
-| `AVIF`                             | `1`                                           | Enable the AVIF endpoint (1 = on, 0 = off).                                                          |
-| `AVIF_SIZE_MIN`                    | `1`                                           | Minimum allowed AVIF size in px.                                                                     |
-| `AVIF_SIZE_MAX`                    | `256`                                         | Maximum allowed AVIF size in px.                                                                     |
-| `AVIF_SIZE_DEFAULT`                | `128`                                         | Default AVIF size in px.                                                                             |
-| `AVIF_EXIF`                        | `1`                                           | Enable EXIF metadata for AVIF (1 = on, 0 = off).                                                     |
-| `JSON`                             | `1`                                           | Enable the JSON endpoint (1 = on, 0 = off).                                                          |
-| `DEFINITION`                       | `0`                                           | Enable the per-style `/definition.json` endpoint serving the raw style definition (1 = on, 0 = off). |
-| `OPTIONS`                          | `0`                                           | Enable the per-style `/options.json` endpoint serving the options descriptor (1 = on, 0 = off).      |
-| `INITIALS_FILTER`                  | `1`                                           | Replace blocked text in rendered avatars with `*` (1 = on, 0 = off).                                 |
-| `QUERY_STRING_ARRAY_LIMIT_MIN`     | `20`                                          | Minimum number of values allowed per array parameter.                                                |
-| `EXCLUDED_OPTIONS`                 | `idRandomization,fontFamily,fontWeight,title` | Comma-separated list of option names to exclude.                                                     |
-| `QUERY_STRING_PARAMETER_LIMIT_MIN` | `100`                                         | Minimum number of query string parameters allowed.                                                   |
-| `SIGNING_SECRETS`                  |                                               | Secrets for [signed URLs](https://www.dicebear.com/recipes/self-host-the-http-api/#signed-urls).     |
+| Variable                           | Default                                       | Description                                                                                                                          |
+| ---------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                             | `3000`                                        | Port to listen on.                                                                                                                   |
+| `HOST`                             | `0.0.0.0`                                     | Host to bind to (all IPv4 addresses by default).                                                                                     |
+| `LOGGER`                           | `0`                                           | Enable request logger (1 = on, 0 = off).                                                                                             |
+| `WORKERS`                          | `1`                                           | Number of worker processes (Node.js cluster).                                                                                        |
+| `VERSIONS`                         | `10,11`                                       | Comma-separated list of supported DiceBear major versions.                                                                           |
+| `CACHE_CONTROL_AVATARS`            | `31536000`                                    | Cache duration for avatar responses in seconds (1 year).                                                                             |
+| `CACHE_CONTROL_STYLES`             | `3600`                                        | Cache duration for the styles listing in seconds (1 hour).                                                                           |
+| `PNG`                              | `1`                                           | Enable the PNG endpoint (1 = on, 0 = off).                                                                                           |
+| `PNG_SIZE_MIN`                     | `1`                                           | Minimum allowed PNG size in px.                                                                                                      |
+| `PNG_SIZE_MAX`                     | `256`                                         | Maximum allowed PNG size in px.                                                                                                      |
+| `PNG_SIZE_DEFAULT`                 | `128`                                         | Default PNG size in px.                                                                                                              |
+| `PNG_EXIF`                         | `1`                                           | Enable EXIF metadata for PNG (1 = on, 0 = off).                                                                                      |
+| `JPEG`                             | `1`                                           | Enable the JPEG endpoint (1 = on, 0 = off).                                                                                          |
+| `JPEG_SIZE_MIN`                    | `1`                                           | Minimum allowed JPEG size in px.                                                                                                     |
+| `JPEG_SIZE_MAX`                    | `256`                                         | Maximum allowed JPEG size in px.                                                                                                     |
+| `JPEG_SIZE_DEFAULT`                | `128`                                         | Default JPEG size in px.                                                                                                             |
+| `JPEG_EXIF`                        | `1`                                           | Enable EXIF metadata for JPEG (1 = on, 0 = off).                                                                                     |
+| `WEBP`                             | `1`                                           | Enable the WebP endpoint (1 = on, 0 = off).                                                                                          |
+| `WEBP_SIZE_MIN`                    | `1`                                           | Minimum allowed WebP size in px.                                                                                                     |
+| `WEBP_SIZE_MAX`                    | `256`                                         | Maximum allowed WebP size in px.                                                                                                     |
+| `WEBP_SIZE_DEFAULT`                | `128`                                         | Default WebP size in px.                                                                                                             |
+| `WEBP_EXIF`                        | `1`                                           | Enable EXIF metadata for WebP (1 = on, 0 = off).                                                                                     |
+| `AVIF`                             | `1`                                           | Enable the AVIF endpoint (1 = on, 0 = off).                                                                                          |
+| `AVIF_SIZE_MIN`                    | `1`                                           | Minimum allowed AVIF size in px.                                                                                                     |
+| `AVIF_SIZE_MAX`                    | `256`                                         | Maximum allowed AVIF size in px.                                                                                                     |
+| `AVIF_SIZE_DEFAULT`                | `128`                                         | Default AVIF size in px.                                                                                                             |
+| `AVIF_EXIF`                        | `1`                                           | Enable EXIF metadata for AVIF (1 = on, 0 = off).                                                                                     |
+| `JSON`                             | `1`                                           | Enable the JSON endpoint (1 = on, 0 = off).                                                                                          |
+| `DEFINITION`                       | `0`                                           | Enable the per-style `/definition.json` endpoint serving the raw style definition (1 = on, 0 = off).                                 |
+| `OPTIONS`                          | `0`                                           | Enable the per-style `/options.json` endpoint serving the options descriptor (1 = on, 0 = off).                                      |
+| `MCP`                              | `0`                                           | Enable the MCP endpoint at `/mcp` for AI agents (1 = on, 0 = off).                                                                   |
+| `PUBLIC_URL`                       |                                               | Base URL of the avatar links the MCP tools return, such as `https://api.example.com`. Without it, links use the host of the request. |
+| `INITIALS_FILTER`                  | `1`                                           | Replace blocked text in rendered avatars with `*` (1 = on, 0 = off).                                                                 |
+| `QUERY_STRING_ARRAY_LIMIT_MIN`     | `20`                                          | Minimum number of values allowed per array parameter.                                                                                |
+| `EXCLUDED_OPTIONS`                 | `idRandomization,fontFamily,fontWeight,title` | Comma-separated list of option names to exclude.                                                                                     |
+| `QUERY_STRING_PARAMETER_LIMIT_MIN` | `100`                                         | Minimum number of query string parameters allowed.                                                                                   |
+| `SIGNING_SECRETS`                  |                                               | Secrets for [signed URLs](https://www.dicebear.com/recipes/self-host-the-http-api/#signed-urls).                                     |
 
 > [!NOTE]
 > `SIGNING_SECRETS` is split at commas and each secret is trimmed, so a secret cannot contain a comma or start or end with whitespace. Without the variable, or with an empty one, the API runs without signed URLs.

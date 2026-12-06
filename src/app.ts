@@ -8,6 +8,7 @@ import {
 } from './utils/query-string.js';
 import { getQueryLimits } from './utils/schema.js';
 import { collectionRoutes } from './routes/collection.js';
+import { mcpRoutes } from './routes/mcp.js';
 import { loadDefinitions } from './utils/definitions.js';
 import { Font } from './types.js';
 import { FontLookup } from './utils/fonts.js';
@@ -106,6 +107,15 @@ export const app = async () => {
     await app.register(collectionRoutes, {
       prefix: `/${version}.x`,
       styles,
+    });
+  }
+
+  if (config.mcp.enabled) {
+    const version = Math.max(...versionMap.keys());
+
+    await app.register(mcpRoutes, {
+      version,
+      styles: versionMap.get(version)!,
     });
   }
 

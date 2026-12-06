@@ -15,6 +15,13 @@ DiceBear library.
 
 ## [Unreleased]
 
+### Added
+
+- An MCP endpoint at `/mcp` for AI agents, off by default. `MCP=1` turns it on.
+  Its tools list the styles of the newest version line and their options, build
+  avatar URLs and render SVGs. `PUBLIC_URL` sets the base of the links it
+  returns.
+
 ## [4.16.0] - 2026-12-02
 
 Under `/11.x/`, Jonna and Jonna Kids get the fixes of styles 11.2.0: hearing
