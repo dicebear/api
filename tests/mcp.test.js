@@ -109,6 +109,33 @@ describe('MCP endpoint', () => {
 
     assert.equal(res.statusCode, 405);
   });
+
+  test('a preflight lets browser clients POST', async () => {
+    const preflight = (url) =>
+      server.inject({
+        method: 'OPTIONS',
+        url,
+        headers: {
+          origin: 'https://inspector.example.com',
+          'access-control-request-method': 'POST',
+          'access-control-request-headers':
+            'content-type, mcp-protocol-version',
+        },
+      });
+
+    const mcp = await preflight('/mcp');
+
+    assert.equal(mcp.statusCode, 204);
+    assert.match(mcp.headers['access-control-allow-methods'], /\bPOST\b/);
+    assert.match(
+      mcp.headers['access-control-allow-headers'],
+      /mcp-protocol-version/,
+    );
+
+    const avatar = await preflight('/11.x/initials/svg');
+
+    assert.equal(avatar.headers['access-control-allow-methods'], 'GET, HEAD');
+  });
 });
 
 describe('list_styles', () => {
@@ -249,6 +276,16 @@ describe('build_avatar_url', () => {
     assert.match(text, /"scale" must be at most/);
   });
 
+  test('offers image formats only', async () => {
+    const result = await callTool('build_avatar_url', {
+      style: 'initials',
+      seed: 'a',
+      format: 'json',
+    });
+
+    assert.equal(result.isError, true);
+  });
+
   test('rejects a format the API does not serve', async () => {
     const result = await callTool('build_avatar_url', {
       style: 'initials',
@@ -307,6 +344,16 @@ describe('serializeAvatarOptions', () => {
     );
   });
 
+  test('encodes the plus of large numbers and weights', () => {
+    assert.deepEqual(
+      serializeAvatarOptions(descriptor, 'a', {
+        eyesVariant: { a: 1e21 },
+        scale: '1e+1',
+      }),
+      { ok: true, query: 'seed=a&eyesVariant=a:1e%2B21&scale=1e%2B1' },
+    );
+  });
+
   test('accepts any value for an open enum', () => {
     assert.equal(
       serializeAvatarOptions(descriptor, 'a', { tagsVariant: ['x', 'y'] }).ok,
@@ -362,5 +409,26 @@ describe('configuration', () => {
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /PUBLIC_URL must be an absolute URL/);
+  });
+
+  test('answers 400 to a Host header that forms no URL', () => {
+    const result = runChild(
+      { MCP: '1', PUBLIC_URL: undefined },
+      `
+        const { app } = await import('./dist/app.js');
+        const server = await app();
+        const res = await server.inject({
+          method: 'POST',
+          url: '/mcp',
+          headers: { host: 'a b' },
+          payload: {},
+        });
+        process.stdout.write(String(res.statusCode));
+        await server.close();
+      `,
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '400');
   });
 });

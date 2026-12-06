@@ -16,7 +16,12 @@ export type SerializedOptions =
 const COLOR =
   /^#?([a-fA-F0-9]{3}|[a-fA-F0-9]{4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$/;
 
-/** Keeps commas and colons literal: the API splits lists and weights on them. */
+/**
+ * Encodes one value of a list. Colons stay literal for weights, commas in the
+ * value get encoded, so the query parser splits only at the separators added
+ * after encoding. Numbers go through here too, as `1e+21` would otherwise
+ * reach the parser with a `+` that it reads as a space.
+ */
 function encode(value: string | number | boolean): string {
   return encodeURIComponent(String(value)).replace(/%3A/gi, ':');
 }
@@ -188,7 +193,7 @@ function checkField(key: string, field: Field, value: OptionValue): string[] {
 function serializeValue(field: Field, value: OptionValue): string {
   if (isWeights(value)) {
     return Object.entries(value)
-      .map(([name, weight]) => `${encode(name)}:${weight}`)
+      .map(([name, weight]) => `${encode(name)}:${encode(weight)}`)
       .join(',');
   }
 

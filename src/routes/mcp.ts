@@ -94,7 +94,7 @@ function failure(...messages: string[]): CallToolResult {
 }
 
 /** Hands an MCP request from Fastify to the web standard handler. */
-function toWebRequest(request: FastifyRequest, baseUrl: string): Request {
+function toWebRequest(request: FastifyRequest, url: URL): Request {
   const headers = new Headers();
 
   for (const [name, value] of Object.entries(request.headers)) {
@@ -110,7 +110,7 @@ function toWebRequest(request: FastifyRequest, baseUrl: string): Request {
     headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
 
-  return new Request(new URL(request.url, baseUrl), {
+  return new Request(url, {
     method: request.method,
     headers,
   });
@@ -132,7 +132,10 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
   done,
 ) => {
   const prefix = `/${version}.x`;
-  const formats = AVATAR_FORMATS.filter((format) => format !== 'jpeg');
+  // Image formats only: `jpeg` repeats `jpg`, and `json` is no image.
+  const formats = AVATAR_FORMATS.filter(
+    (format) => format !== 'jpeg' && format !== 'json',
+  );
   const catalog = new Map<string, McpStyle>();
 
   for (const [name, entry] of [...styles].sort(([a], [b]) =>
@@ -415,7 +418,19 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
     handler: async (request, reply) => {
       const baseUrl =
         config.mcp.publicUrl ?? `${request.protocol}://${request.host}`;
-      const response = await handler.fetch(toWebRequest(request, baseUrl), {
+      // Without PUBLIC_URL the base comes from the Host header, which the
+      // client chooses. One that makes no URL is the client's fault.
+      const url = URL.parse(request.url, baseUrl);
+
+      if (!url) {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'The Host header does not form a valid URL.',
+        });
+      }
+
+      const response = await handler.fetch(toWebRequest(request, url), {
         parsedBody: request.method === 'POST' ? request.body : undefined,
       });
 
