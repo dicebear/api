@@ -72,6 +72,14 @@ export type Config = {
   initialsFilter: {
     enabled: boolean;
   };
+  mcp: {
+    enabled: boolean;
+    /**
+     * Base URL the MCP tools put in front of avatar links: an origin, maybe
+     * with a path, without a slash at the end.
+     */
+    publicUrl?: string;
+  };
   cacheControl: {
     avatar: number;
     styles: number;

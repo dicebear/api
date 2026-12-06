@@ -8,6 +8,7 @@ import {
 } from './utils/query-string.js';
 import { getQueryLimits } from './utils/schema.js';
 import { collectionRoutes } from './routes/collection.js';
+import { mcpRoutes } from './routes/mcp.js';
 import { loadDefinitions } from './utils/definitions.js';
 import { Font } from './types.js';
 import { FontLookup } from './utils/fonts.js';
@@ -79,8 +80,18 @@ export const app = async () => {
   // Registered before the hook below, so its onRequest hook runs first and a
   // 400 from the query parser carries the CORS headers too. A browser would
   // otherwise report a CORS error instead of the message.
-  // The API answers GET and HEAD only, so a preflight names no other method.
-  await app.register(cors, { methods: ['GET', 'HEAD'] });
+  // The avatar routes answer GET and HEAD only, so their preflight names no
+  // other method. The MCP endpoint takes POST and DELETE too, for clients
+  // that run in a browser.
+  await app.register(cors, {
+    delegator: (request, callback) => {
+      const mcp = config.mcp.enabled && request.url.split('?')[0] === '/mcp';
+
+      callback(null, {
+        methods: mcp ? ['GET', 'HEAD', 'POST', 'DELETE'] : ['GET', 'HEAD'],
+      });
+    },
+  });
 
   app.addHook('onRequest', (request, reply, done) => {
     const query = request.query as Record<string, unknown>;
@@ -106,6 +117,15 @@ export const app = async () => {
     await app.register(collectionRoutes, {
       prefix: `/${version}.x`,
       styles,
+    });
+  }
+
+  if (config.mcp.enabled) {
+    const version = Math.max(...versionMap.keys());
+
+    await app.register(mcpRoutes, {
+      version,
+      styles: versionMap.get(version)!,
     });
   }
 
