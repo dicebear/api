@@ -20,6 +20,13 @@ DiceBear library.
 - The API serves the DiceBear icon at `/favicon.ico` and `/favicon.svg`, so
   browsers, MCP clients and directories show it next to the API.
 
+### Changed
+
+- The MCP tool descriptions say when to use each tool instead of the next one
+  and that invalid options give an error listing every problem with the allowed
+  values. The `build_avatar_url` description no longer contains `<img>`, which
+  some directories render as HTML and drop.
+
 ## [4.18.0] - 2026-12-06
 
 Smaller answers from the MCP tools. All avatars under `/11.x/` and `/10.x/` stay

@@ -296,7 +296,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'List avatar styles',
         description:
-          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated and a preview link. With credits, it adds the credit line and license link of each style.',
+          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated and a preview link. Start here to pick a style, then call get_style_options for what it can change. With credits, it adds the credit line and license link of each style.',
         inputSchema: z.object({
           query: z
             .string()
@@ -350,7 +350,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'Get style options',
         description:
-          'Returns every option a style accepts, with its type, allowed values and bounds, the image formats this API serves, and the license and credit line of the style.',
+          'Returns every option a style accepts, with its type, allowed values and bounds, the image formats this API serves, and the license and credit line of the style. Call it before build_avatar_url or render_avatar to pick valid options. An unknown style name gives an error that points to list_styles.',
         inputSchema: z.object({ style: styleArgument }),
         annotations: readOnly('Get style options'),
       },
@@ -377,7 +377,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'Build avatar URL',
         description:
-          'Checks the options and returns an avatar link on the DiceBear HTTP API, ready for an <img> tag, plus notes on license and use.',
+          'Returns an avatar link on the DiceBear HTTP API, ready for an HTML img tag, plus notes on license and use. Use it when a link is enough. render_avatar returns the SVG markup instead. Invalid options give an error that lists every problem with the values the style allows.',
         inputSchema: z.object({
           style: styleArgument,
           seed: seedArgument,
@@ -429,7 +429,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'Render avatar',
         description:
-          'Returns the SVG markup of an avatar, for inlining or saving to a file. Prefer build_avatar_url when a link is enough.',
+          'Returns the SVG markup of an avatar, for inlining or saving to a file. Prefer build_avatar_url when a link is enough. Invalid options give an error that lists every problem with the values the style allows.',
         inputSchema: z.object({
           style: styleArgument,
           seed: seedArgument,
