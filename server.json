@@ -3,7 +3,7 @@
   "name": "com.dicebear/avatars",
   "title": "DiceBear",
   "description": "Avatars from a seed: browse the DiceBear styles and their options, get avatar URLs and SVGs.",
-  "version": "4.17.0",
+  "version": "4.18.0",
   "websiteUrl": "https://www.dicebear.com/integrations/mcp/",
   "repository": {
     "url": "https://github.com/dicebear/api",

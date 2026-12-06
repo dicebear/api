@@ -15,6 +15,16 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.18.0] - 2026-12-06
+
+Smaller answers from the MCP tools. All avatars under `/11.x/` and `/10.x/` stay
+the same.
+
+### Added
+
+- `list_styles` in the MCP server takes `credits: true` and then adds the credit
+  line and license link of each style.
+
 ### Changed
 
 - The MCP tools answer in compact JSON. `list_styles` leaves out the credit line
@@ -369,7 +379,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.17.0...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.18.0...HEAD
+[4.18.0]: https://github.com/dicebear/api/compare/v4.17.0...v4.18.0
 [4.17.0]: https://github.com/dicebear/api/compare/v4.16.0...v4.17.0
 [4.16.0]: https://github.com/dicebear/api/compare/v4.15.0...v4.16.0
 [4.15.0]: https://github.com/dicebear/api/compare/v4.15.0-rc.1...v4.15.0
