@@ -296,7 +296,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
       {
         title: 'List avatar styles',
         description:
-          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated and a preview link.',
+          'Lists the DiceBear avatar styles with creator, license, whether credit is required, whether the style is animated and a preview link. With credits, it adds the credit line and license link of each style.',
         inputSchema: z.object({
           query: z
             .string()
@@ -305,10 +305,16 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
             .describe(
               'Only styles whose name, creator or source work contains this text, for example "pixel" or "pablo".',
             ),
+          credits: z
+            .boolean()
+            .default(false)
+            .describe(
+              'Add the credit line and license link of each style, for a credits page or a license review.',
+            ),
         }),
         annotations: readOnly('List avatar styles'),
       },
-      async ({ query }) => {
+      async ({ query, credits }) => {
         const needle = query?.trim().toLowerCase();
         const list = [...catalog.values()]
           .map(({ summary }) => summary)
@@ -319,13 +325,17 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
                 text?.toLowerCase().includes(needle),
               ),
           )
-          // The overview only. Credit line, license link and docs come with
-          // the options of a style and with every avatar link.
+          // An overview by default. The credit line and license link come on
+          // request, with the options of a style and with every avatar link.
           .map((summary) => ({
             name: summary.name,
             creator: summary.creator,
             basedOn: summary.basedOn,
             license: summary.license.name,
+            ...(credits && {
+              licenseUrl: summary.license.url,
+              credit: summary.credit,
+            }),
             attributionRequired: summary.attributionRequired,
             animated: summary.animated,
             preview: `${styleUrl(summary.name)}/svg?seed=${encodeURIComponent(summary.name)}`,

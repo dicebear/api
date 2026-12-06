@@ -241,6 +241,37 @@ describe('get_style_options', () => {
     assert.equal((await credited('initials')).credit, undefined);
   });
 
+  test('adds credit lines and license links on request', async () => {
+    const { styles } = (
+      await callTool('list_styles', { query: 'Wischofsky', credits: true })
+    ).structuredContent;
+    const [adventurer] = styles;
+
+    assert.match(adventurer.credit, /Lisa Wischofsky/);
+    assert.equal(
+      adventurer.licenseUrl,
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+
+    const all = (await callTool('list_styles', { credits: true }))
+      .structuredContent.styles;
+
+    for (const style of all) {
+      assert.equal(
+        style.credit !== undefined,
+        style.attributionRequired,
+        style.name,
+      );
+    }
+
+    const [initials] = (
+      await callTool('list_styles', { query: 'initials', credits: true })
+    ).structuredContent.styles;
+
+    assert.equal(initials.credit, undefined);
+    assert.ok(initials.licenseUrl);
+  });
+
   test('answers in compact JSON', async () => {
     const result = await callTool('list_styles', {});
 

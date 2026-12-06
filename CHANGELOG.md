@@ -17,10 +17,10 @@ DiceBear library.
 
 ### Changed
 
-- The MCP tools answer in compact JSON. `list_styles` lists each style without
-  its credit line and license link, which come with `get_style_options` and with
-  every avatar link instead. Without a query, its answer drops from about 33 KB
-  to 14 KB.
+- The MCP tools answer in compact JSON. `list_styles` leaves out the credit line
+  and license link of each style unless `credits` is set. `get_style_options`
+  and every avatar link carry them too. Without a query, the answer of
+  `list_styles` drops from about 33 KB to 14 KB, or 22 KB with `credits`.
 - Every MCP tool carries `title` and `destructiveHint` among its annotations.
 - The MCP server instructions no longer point at `llms.txt`.
 

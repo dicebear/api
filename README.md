@@ -56,7 +56,7 @@ With `MCP=1` the API also answers [Model Context Protocol](https://modelcontextp
 
 | Tool                | Description                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------ |
-| `list_styles`       | Styles with creator, license and a preview link                                      |
+| `list_styles`       | Styles with creator, license and a preview link, on request with credit lines        |
 | `get_style_options` | Options of a style with their types, allowed values and bounds, plus its credit line |
 | `build_avatar_url`  | Checks the options and returns an avatar URL with license notes                      |
 | `render_avatar`     | Returns the SVG markup of an avatar                                                  |
