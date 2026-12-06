@@ -1,0 +1,70 @@
+name: Publish to MCP Registry
+
+# Lists the new version of the MCP server once its GitHub release is
+# published. The release goes out after api.dicebear.com runs the new image,
+# so the registry never points ahead of the live server. Release candidates
+# stay out of the registry.
+on:
+  release:
+    types: [published]
+  # Republishes the version of a tag picked in the run dialog.
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    # Holds MCP_PRIVATE_KEY, the key behind the DNS record on dicebear.com
+    # that proves the com.dicebear namespace. Only v* tags may deploy here.
+    environment: mcp-registry
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      # Pinned like every action in this job, because the job holds the key.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check that server.json matches the tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(jq -r .version server.json)"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::server.json has version $version, the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Log in with the dicebear.com DNS key
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+        run: ./mcp-publisher login dns --domain dicebear.com --private-key "$MCP_PRIVATE_KEY"
+
+      - name: Publish
+        run: ./mcp-publisher publish
