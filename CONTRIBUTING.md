@@ -165,15 +165,15 @@ Pushing the tag triggers the
 pushes the multi-arch image to Docker Hub. The `test.yml` workflow runs
 on every push / PR and must stay green.
 
-Once `api.dicebear.com` runs the new image, publish the registry entry
-with [`mcp-publisher`](https://modelcontextprotocol.io/registry/quickstart).
-The namespace `com.dicebear` is proven by a DNS TXT record on
-`dicebear.com`, so logging in needs the matching private key:
-
-```sh
-mcp-publisher login dns --domain dicebear.com --private-key "$PRIVATE_KEY"
-mcp-publisher publish
-```
+Publishing the GitHub release, once `api.dicebear.com` runs the new
+image, triggers the [`mcp-registry.yml`](.github/workflows/mcp-registry.yml)
+workflow. It checks that `server.json` carries the version of the tag and
+publishes the entry with
+[`mcp-publisher`](https://modelcontextprotocol.io/registry/github-actions).
+Prereleases are skipped. The namespace `com.dicebear` is proven by a DNS TXT
+record on `dicebear.com`, and the matching private key is the
+`MCP_PRIVATE_KEY` secret of the `mcp-registry` environment, which only `v*`
+tags can deploy to. To publish again, run the workflow by hand on the tag.
 
 ## Licensing
 
