@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.dicebear/avatars",
+  "title": "DiceBear",
+  "description": "Avatars from a seed: browse the DiceBear styles and their options, get avatar URLs and SVGs.",
+  "version": "4.17.0",
+  "websiteUrl": "https://www.dicebear.com/integrations/mcp/",
+  "repository": {
+    "url": "https://github.com/dicebear/api",
+    "source": "github",
+    "id": "340773155"
+  },
+  "icons": [
+    {
+      "src": "https://www.dicebear.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://www.dicebear.com/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.dicebear.com/mcp"
+    }
+  ]
+}
