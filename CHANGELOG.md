@@ -15,6 +15,15 @@ DiceBear library.
 
 ## [Unreleased]
 
+Under `/11.x/`, Jonna and Jonna Kids get the wrapped turban of styles 11.2.1.
+Only the avatars that wear a turban look different, about 2.4 % in Jonna and
+1.5 % in Jonna Kids, and on those only the turban changes. All other avatars
+under `/11.x/` and all avatars under `/10.x/` stay the same.
+
+### Changed
+
+- Updated to `@dicebear/styles` 11.2.1 for `/11.x/`.
+
 ## [4.19.0] - 2026-12-06
 
 An icon for the API and clearer MCP tool descriptions. All avatars under
