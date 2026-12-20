@@ -15,6 +15,8 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.19.1] - 2026-12-20
+
 Under `/11.x/`, Jonna and Jonna Kids get the wrapped turban of styles 11.2.1.
 Only the avatars that wear a turban look different, about 2.4 % in Jonna and
 1.5 % in Jonna Kids, and on those only the turban changes. All other avatars
@@ -405,7 +407,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.19.0...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.19.1...HEAD
+[4.19.1]: https://github.com/dicebear/api/compare/v4.19.0...v4.19.1
 [4.19.0]: https://github.com/dicebear/api/compare/v4.18.0...v4.19.0
 [4.18.0]: https://github.com/dicebear/api/compare/v4.17.0...v4.18.0
 [4.17.0]: https://github.com/dicebear/api/compare/v4.16.0...v4.17.0
