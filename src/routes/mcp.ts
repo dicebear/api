@@ -23,7 +23,7 @@ import {
 
 const SITE = 'https://www.dicebear.com';
 
-/** Only the hosted API carries the non-commercial rule. */
+/** Only the hosted API has terms of use. */
 const HOSTED_API_HOST = 'api.dicebear.com';
 
 /** Every tool only reads, from this API alone. */
@@ -240,7 +240,7 @@ export const mcpRoutes: FastifyPluginCallback<Options> = (
 
     if (new URL(baseUrl).host === HOSTED_API_HOST) {
       notes.push(
-        `The hosted API at ${HOSTED_API_HOST} is free for non-commercial use. Commercial projects use a DiceBear library or self-host the API (Docker image dicebear/api), both free: ${SITE}/start/pick-your-integration/`,
+        `The hosted API at ${HOSTED_API_HOST} is free for private and commercial projects within fair use, see ${SITE}/terms/ for the terms. For a lot of traffic or guaranteed availability, use a DiceBear library or self-host the API (Docker image dicebear/api), both free: ${SITE}/start/pick-your-integration/`,
       );
     }
 
