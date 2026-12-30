@@ -15,6 +15,11 @@ DiceBear library.
 
 ## [Unreleased]
 
+## [4.20.0] - 2026-12-30
+
+The hosted API is now free for private and commercial projects within fair use,
+and the MCP tools say so. All avatars under `/11.x/` and `/10.x/` stay the same.
+
 ### Changed
 
 - The note the MCP tools add to links at `api.dicebear.com` says that the hosted
@@ -413,7 +418,8 @@ entries below have the details.
   Lorelei mouth showing through beard variants and the Rings shape rendering.
 - Updated `@dicebear/schema` to `^1.1.0` (was `^1.0.0`).
 
-[Unreleased]: https://github.com/dicebear/api/compare/v4.19.1...HEAD
+[Unreleased]: https://github.com/dicebear/api/compare/v4.20.0...HEAD
+[4.20.0]: https://github.com/dicebear/api/compare/v4.19.1...v4.20.0
 [4.19.1]: https://github.com/dicebear/api/compare/v4.19.0...v4.19.1
 [4.19.0]: https://github.com/dicebear/api/compare/v4.18.0...v4.19.0
 [4.18.0]: https://github.com/dicebear/api/compare/v4.17.0...v4.18.0
