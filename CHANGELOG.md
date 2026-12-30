@@ -15,6 +15,12 @@ DiceBear library.
 
 ## [Unreleased]
 
+### Changed
+
+- The note the MCP tools add to links at `api.dicebear.com` says that the hosted
+  API is free for private and commercial projects, and links the
+  [terms of use](https://www.dicebear.com/terms/).
+
 ## [4.19.1] - 2026-12-20
 
 Under `/11.x/`, Jonna and Jonna Kids get the wrapped turban of styles 11.2.1.
